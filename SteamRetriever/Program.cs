@@ -80,6 +80,7 @@ class GameInfoControllerModel
 // See: https://partner.steamgames.com/doc/features/cloud
 enum GameCloudSaveRoot
 {
+    Default, // default
     GameInstall, // gameinstall
     SteamCloudDocuments, // SteamCloudDocuments
     WindowsHome, // WindowsHome
