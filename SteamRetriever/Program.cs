@@ -152,6 +152,21 @@ class GameCloudSaveRootOverrideModel
     public List<GameCloudSaveRootOverridePathTransformModel> PathTransforms { get; set; }
 }
 
+class CloudConfigurationModel
+{
+    [JsonProperty("Quota")]
+    public long Quota { get; set; }
+
+    [JsonProperty("MaxFiles")]
+    public long MaxFiles { get; set; }
+
+    [JsonProperty("CloudSaves")]
+    public List<GameCloudSaveConfigurationModel> CloudSaves { get; set; } = new();
+
+    [JsonProperty("CloudSaveRootOverrides")]
+    public List<GameCloudSaveRootOverrideModel> CloudSaveRootOverrides { get; set; } = new();
+}
+
 class GameInfoApplicationModel
 {
     [JsonProperty("Name")]
@@ -178,11 +193,14 @@ class GameInfoApplicationModel
     [JsonProperty("Dlcs")]
     public Dictionary<uint, GameInfoApplicationModel> Dlcs { get; set; }
 
-    [JsonProperty("CloudSaves")]
-    public List<GameCloudSaveConfigurationModel> CloudSaves { get; set; }
+    [JsonProperty("Cloud")]
+    public CloudConfigurationModel Cloud { get; set; }
 
-    [JsonProperty("CloudSaveRootOverrides")]
-    public List<GameCloudSaveRootOverrideModel> CloudSaveRootOverrides { get; set; }
+    public void AllocCloudModel()
+    {
+        if (Cloud == null)
+            Cloud = new();
+    }
 }
 
 class Program
@@ -1290,9 +1308,23 @@ class Program
 
     void ParseUFS(GameInfoApplicationModel infos, KeyValue ufsKeyValue)
     {
+        if (ufsKeyValue["quota"] != KeyValue.Invalid)
+        {
+            infos.AllocCloudModel();
+
+            infos.Cloud.Quota = ufsKeyValue["quota"].AsLong();
+        }
+
+        if (ufsKeyValue["maxnumfiles"] != KeyValue.Invalid)
+        {
+            infos.AllocCloudModel();
+
+            infos.Cloud.MaxFiles = ufsKeyValue["maxnumfiles"].AsLong();
+        }
+
         if (ufsKeyValue["savefiles"].Children.Count > 0)
         {
-            infos.CloudSaves = new();
+            infos.AllocCloudModel();
             foreach (var savefile in ufsKeyValue["savefiles"].Children)
             {
                 if (savefile == KeyValue.Invalid || savefile["root"] == KeyValue.Invalid || string.IsNullOrWhiteSpace(savefile["root"].Value))
@@ -1326,13 +1358,13 @@ class Program
                     }
                 }
 
-                infos.CloudSaves.Add(cloudSaveConfiguration);
+                infos.Cloud.CloudSaves.Add(cloudSaveConfiguration);
             }
         }
 
         if (ufsKeyValue["rootoverrides"].Children.Count > 0)
         {
-            infos.CloudSaveRootOverrides = new();
+            infos.AllocCloudModel();
             foreach (var rootoverride in ufsKeyValue["rootoverrides"].Children)
             {
                 var cloudSaveOverride = new GameCloudSaveRootOverrideModel
@@ -1365,7 +1397,7 @@ class Program
                     cloudSaveOverride.AddPath = rootoverride["addpath"].Value;
                 }
 
-                infos.CloudSaveRootOverrides.Add(cloudSaveOverride);
+                infos.Cloud.CloudSaveRootOverrides.Add(cloudSaveOverride);
             }
         }
     }
