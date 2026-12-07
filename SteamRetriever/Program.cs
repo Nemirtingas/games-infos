@@ -436,6 +436,14 @@ class Program
         return string.Equals(kv.Value, "ACHIEVEMENTS", StringComparison.InvariantCultureIgnoreCase) || kv.AsLong() == (int)SchemaStatType.Bits;
     }    
 
+    static string BuildAchievementIconUrl(string baseIconUrl, uint appId, string iconUrl)
+    {
+        if (string.IsNullOrWhiteSpace(baseIconUrl) || string.IsNullOrWhiteSpace(iconUrl))
+            return string.Empty;
+
+        return string.Format(baseIconUrl, appId, iconUrl);
+    }
+
     static SortedDictionary<string,string> BuildAchievementLocalizedNames(KeyValue displayObject)
     {
         var localizedNames = new SortedDictionary<string, string>();
@@ -768,8 +776,8 @@ class Program
                         {
                             Name = achievement_definition["name"].Value,
                             Hidden = IsAchievementHidden(display_object),
-                            Icon = string.Format(baseIconUrl, appid, display_object["icon"].AsString()),
-                            IconGray = string.Format(baseIconUrl, appid, display_object["icon_gray"].AsString()),
+                            Icon = BuildAchievementIconUrl(baseIconUrl, appid, display_object["icon"].AsString()),
+                            IconGray = BuildAchievementIconUrl(baseIconUrl, appid, display_object["icon_gray"].AsString()),
                             DisplayName = BuildAchievementLocalizedNames(display_object),
                             Description = BuildAchievementLocalizedDescription(display_object),
                         };
@@ -836,7 +844,7 @@ class Program
                     }
                     catch(Exception e)
                     {
-                        _logger.Error($"Error while parsing achievement: {achievement_definition["display"]["name"]}", e);
+                        _logger.Error($"Error while parsing achievement: {achievement_definition["name"]}", e);
                     }
                 }
             }
